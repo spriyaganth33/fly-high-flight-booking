@@ -1,0 +1,6 @@
+{
+  "name": "SKYBOOK - Flight Booking System",
+  "description": "Complete airline flight search, passenger reservation, payment simulation, and flight management system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

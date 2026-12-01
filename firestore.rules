@@ -1,0 +1,284 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'spriyaganth33@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Schema, Types, Sizes, Strict Keys)
+    // -------------------------------------------------------------------------
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'phone', 'city', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'phone', 'city', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.phone is string && data.phone.size() <= 30
+        && data.city is string && data.city.size() <= 80
+        && data.role is string && (data.role == 'user' || data.role == 'admin')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFlight(data) {
+      return data.keys().hasAll([
+          'airlineName', 'flightNumber', 'fromCity', 'fromCode', 'toCity', 'toCode',
+          'departureDate', 'departureTime', 'arrivalTime', 'duration',
+          'ticketPrice', 'availableSeats', 'totalSeats', 'cabinClass', 'aircraft', 'baggage'
+        ])
+        && data.keys().hasOnly([
+          'airlineName', 'flightNumber', 'fromCity', 'fromCode', 'toCity', 'toCode',
+          'departureDate', 'departureTime', 'arrivalTime', 'duration',
+          'ticketPrice', 'businessPrice', 'availableSeats', 'totalSeats', 'bookedSeats',
+          'cabinClass', 'aircraft', 'baggage'
+        ])
+        && data.airlineName is string && data.airlineName.size() >= 2 && data.airlineName.size() <= 80
+        && data.flightNumber is string && data.flightNumber.size() >= 2 && data.flightNumber.size() <= 20
+        && data.fromCity is string && data.fromCity.size() >= 2 && data.fromCity.size() <= 80
+        && data.fromCode is string && data.fromCode.size() >= 2 && data.fromCode.size() <= 5
+        && data.toCity is string && data.toCity.size() >= 2 && data.toCity.size() <= 80
+        && data.toCode is string && data.toCode.size() >= 2 && data.toCode.size() <= 5
+        && data.departureDate is string && data.departureDate.size() >= 10 && data.departureDate.size() <= 20
+        && data.departureTime is string && data.departureTime.size() >= 4 && data.departureTime.size() <= 10
+        && data.arrivalTime is string && data.arrivalTime.size() >= 4 && data.arrivalTime.size() <= 10
+        && data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 20
+        && data.ticketPrice is number && data.ticketPrice > 0 && data.ticketPrice <= 500000
+        && (!('businessPrice' in data) || (data.businessPrice is number && data.businessPrice > 0 && data.businessPrice <= 500000))
+        && data.totalSeats is int && data.totalSeats >= 1 && data.totalSeats <= 1000
+        && data.availableSeats is int && data.availableSeats >= 0 && data.availableSeats <= data.totalSeats
+        && (!('bookedSeats' in data) || (data.bookedSeats is list && data.bookedSeats.size() <= 300))
+        && data.cabinClass is string && data.cabinClass.size() >= 2 && data.cabinClass.size() <= 30
+        && data.aircraft is string && data.aircraft.size() >= 2 && data.aircraft.size() <= 60
+        && data.baggage is string && data.baggage.size() >= 2 && data.baggage.size() <= 80;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userEmail', 'flightId', 'airlineName', 'flightNumber',
+          'fromCity', 'fromCode', 'toCity', 'toCode', 'departureDate', 'returnDate',
+          'departureTime', 'arrivalTime', 'duration', 'passengersCount', 'passengers',
+          'contactEmail', 'contactPhone', 'baseFare', 'taxesAndFees', 'totalPrice',
+          'paymentMethod', 'paymentId', 'status', 'bookedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userEmail', 'flightId', 'airlineName', 'flightNumber',
+          'fromCity', 'fromCode', 'toCity', 'toCode', 'departureDate', 'returnDate',
+          'departureTime', 'arrivalTime', 'duration', 'travelClass', 'passengersCount', 'passengers',
+          'contactEmail', 'contactPhone', 'baseFare', 'taxesAndFees', 'totalPrice',
+          'paymentMethod', 'paymentId', 'status', 'bookedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150
+        && isValidId(data.flightId)
+        && data.airlineName is string && data.airlineName.size() >= 2 && data.airlineName.size() <= 80
+        && data.flightNumber is string && data.flightNumber.size() >= 2 && data.flightNumber.size() <= 20
+        && data.fromCity is string && data.fromCity.size() >= 2 && data.fromCity.size() <= 80
+        && data.fromCode is string && data.fromCode.size() >= 2 && data.fromCode.size() <= 5
+        && data.toCity is string && data.toCity.size() >= 2 && data.toCity.size() <= 80
+        && data.toCode is string && data.toCode.size() >= 2 && data.toCode.size() <= 5
+        && data.departureDate is string && data.departureDate.size() >= 10 && data.departureDate.size() <= 20
+        && data.returnDate is string && data.returnDate.size() <= 20
+        && data.departureTime is string && data.departureTime.size() >= 4 && data.departureTime.size() <= 10
+        && data.arrivalTime is string && data.arrivalTime.size() >= 4 && data.arrivalTime.size() <= 10
+        && data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 20
+        && (!('travelClass' in data) || (data.travelClass is string && data.travelClass.size() >= 2 && data.travelClass.size() <= 30))
+        && data.passengersCount is int && data.passengersCount >= 1 && data.passengersCount <= 9
+        && data.passengers is list && data.passengers.size() >= 1 && data.passengers.size() <= 9
+        && data.passengers.size() == data.passengersCount
+        && data.passengers[0] is map
+        && data.passengers[0].keys().hasAll(['id', 'fullName', 'age', 'gender', 'idNumber'])
+        && data.passengers[0].fullName is string && data.passengers[0].fullName.size() >= 2 && data.passengers[0].fullName.size() <= 100
+        && data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 150
+        && data.contactPhone is string && data.contactPhone.size() >= 5 && data.contactPhone.size() <= 30
+        && data.baseFare is number && data.baseFare > 0
+        && data.taxesAndFees is number && data.taxesAndFees >= 0
+        && data.totalPrice is number && data.totalPrice > 0
+        && data.paymentMethod in ['UPI', 'Credit Card', 'Debit Card']
+        && data.paymentId is string && data.paymentId.size() >= 3 && data.paymentId.size() <= 64
+        && data.status in ['CONFIRMED', 'CANCELLED']
+        && data.bookedAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll([
+          'id', 'bookingId', 'userId', 'amount', 'method',
+          'paymentReference', 'status', 'createdAt', 'detailsSummary'
+        ])
+        && data.keys().hasOnly([
+          'id', 'bookingId', 'userId', 'amount', 'method',
+          'paymentReference', 'status', 'createdAt', 'detailsSummary'
+        ])
+        && isValidId(data.id)
+        && data.bookingId is string && data.bookingId.size() >= 3 && data.bookingId.size() <= 64
+        && isValidId(data.userId)
+        && data.amount is number && data.amount > 0
+        && data.method in ['UPI', 'Credit Card', 'Debit Card']
+        && data.paymentReference is string && data.paymentReference.size() >= 3 && data.paymentReference.size() <= 64
+        && data.status in ['SUCCESS', 'FAILED']
+        && data.createdAt is timestamp
+        && data.detailsSummary is string && data.detailsSummary.size() >= 1 && data.detailsSummary.size() <= 120;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Rules
+    // -------------------------------------------------------------------------
+
+    // 1. User Account Details (PII isolated to Owner or Admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'user' || isBootstrappedAdmin());
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'city', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 2. Admin Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update: if isValidId(userId) && isAdmin() && isValidAdminRecord(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Flight Catalog (Public schedule catalog, admin-managed, atomic seat updates on booking/cancellation)
+    match /flights/{flightId} {
+      allow get: if isValidId(flightId);
+      allow list: if true;
+
+      allow create: if isValidId(flightId) && isAdmin() && isValidFlight(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(flightId)
+        && isValidFlight(incoming())
+        && (
+          isAdmin() || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['availableSeats', 'bookedSeats'])
+            && incoming().availableSeats >= 0
+            && incoming().availableSeats <= existing().totalSeats
+          )
+        );
+
+      allow delete: if isValidId(flightId) && isAdmin();
+    }
+
+    // 4. Bookings (User-owned reservations with Terminal State Locking)
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == bookingId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'CONFIRMED'
+        && incoming().bookedAt == request.time
+        && exists(/databases/$(database)/documents/flights/$(incoming().flightId));
+
+      allow update: if isSignedIn()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().bookedAt == existing().bookedAt
+        && (
+          isAdmin() || (
+            existing().userId == request.auth.uid
+            && existing().status == 'CONFIRMED'
+            && incoming().status == 'CANCELLED'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // 5. Payment Simulation Records (User-owned, immutable audit log)
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedAdmin());
+
+      allow create: if isSignedIn()
+        && isValidId(paymentId)
+        && isValidPaymentRecord(incoming())
+        && incoming().id == paymentId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}

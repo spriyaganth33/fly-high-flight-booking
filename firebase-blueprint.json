@@ -1,0 +1,419 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registered FLY HIGH traveler or admin account details stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "city": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "email", "phone", "city", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit administrator privilege document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Flight": {
+      "title": "Flight",
+      "description": "FLY HIGH flight schedule, Economy/Business fares, and cabin seat availability.",
+      "type": "object",
+      "properties": {
+        "airlineName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "flightNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "fromCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fromCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "toCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "toCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "departureDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20
+        },
+        "departureTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "arrivalTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "ticketPrice": {
+          "type": "number"
+        },
+        "businessPrice": {
+          "type": "number"
+        },
+        "availableSeats": {
+          "type": "integer"
+        },
+        "totalSeats": {
+          "type": "integer"
+        },
+        "bookedSeats": {
+          "type": "array"
+        },
+        "cabinClass": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "aircraft": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "baggage": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "airlineName",
+        "flightNumber",
+        "fromCity",
+        "fromCode",
+        "toCity",
+        "toCode",
+        "departureDate",
+        "departureTime",
+        "arrivalTime",
+        "duration",
+        "ticketPrice",
+        "availableSeats",
+        "totalSeats",
+        "cabinClass",
+        "aircraft",
+        "baggage"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Flight reservation with passenger details and fare totals.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "flightId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "airlineName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "flightNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "fromCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fromCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "toCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "toCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 5
+        },
+        "departureDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20
+        },
+        "returnDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "departureTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "arrivalTime": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "passengersCount": {
+          "type": "integer"
+        },
+        "passengers": {
+          "type": "array"
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "contactPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "baseFare": {
+          "type": "number"
+        },
+        "taxesAndFees": {
+          "type": "number"
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["UPI", "Credit Card", "Debit Card"]
+        },
+        "paymentId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "CANCELLED"]
+        },
+        "bookedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userEmail",
+        "flightId",
+        "airlineName",
+        "flightNumber",
+        "fromCity",
+        "fromCode",
+        "toCity",
+        "toCode",
+        "departureDate",
+        "returnDate",
+        "departureTime",
+        "arrivalTime",
+        "duration",
+        "passengersCount",
+        "passengers",
+        "contactEmail",
+        "contactPhone",
+        "baseFare",
+        "taxesAndFees",
+        "totalPrice",
+        "paymentMethod",
+        "paymentId",
+        "status",
+        "bookedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Simulated payment transaction record for a booking attempt.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["UPI", "Credit Card", "Debit Card"]
+        },
+        "paymentReference": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUCCESS", "FAILED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "detailsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "bookingId",
+        "userId",
+        "amount",
+        "method",
+        "paymentReference",
+        "status",
+        "createdAt",
+        "detailsSummary"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User account profiles keyed by Firebase Auth UID."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authoritative admin role records keyed by Firebase Auth UID."
+    },
+    "/flights/{flightId}": {
+      "schema": { "$ref": "#/entities/Flight" },
+      "description": "Public flight schedule and seat inventory documents."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Passenger flight booking records owned by a user."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Simulated payment transaction logs owned by a user."
+    }
+  }
+}
